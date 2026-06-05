@@ -55,5 +55,7 @@ export interface RankingEntry {
   score: number;
   correctCount: number;
   timeTaken: string; // e.g. "25:12"
+  timeTakenSeconds?: number;
+  maxStreak?: number;
   date: string;
 }

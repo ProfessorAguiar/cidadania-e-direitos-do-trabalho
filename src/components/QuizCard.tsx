@@ -23,6 +23,10 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [selectedBool, setSelectedBool] = useState<boolean | null>(null);
 
+  // Dynamic Shuffled alternatives state to satisfy real shuffling requirement
+  const [shuffledOptions, setShuffledOptions] = useState<string[]>([]);
+  const [shuffledCorrectIdx, setShuffledCorrectIdx] = useState<number | null>(null);
+
   // States for "matching" (Association)
   const [matchingLeftSelected, setMatchingLeftSelected] = useState<string | null>(null);
   const [matchedPairsLeft, setMatchedPairsLeft] = useState<string[]>([]);
@@ -42,6 +46,19 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
     setSelectedIndex(null);
     setSelectedBool(null);
     
+    // Dynamic real shuffling of alternatives on question loading
+    if (question.options) {
+      const optionsWithIndices = question.options.map((option, idx) => ({ option, idx }));
+      const shuffled = [...optionsWithIndices].sort(() => Math.random() - 0.5);
+      
+      setShuffledOptions(shuffled.map(item => item.option));
+      const newCorrectIdx = shuffled.findIndex(item => item.idx === question.correctOptionIndex);
+      setShuffledCorrectIdx(newCorrectIdx >= 0 ? newCorrectIdx : question.correctOptionIndex);
+    } else {
+      setShuffledOptions([]);
+      setShuffledCorrectIdx(null);
+    }
+
     // Reset Association matchers
     setMatchingLeftSelected(null);
     setMatchedPairsLeft([]);
@@ -69,7 +86,7 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
       case "Jovem Aprendiz":
         return "bg-emerald-950/50 border-emerald-500/40 text-emerald-300";
       case "Ética e Postura":
-        return "bg-rose-950/50 border-rose-500/40 text-rose-300";
+        return "bg-rose-950/50 border-[#f43f5e]/40 text-rose-300";
       default:
         return "bg-gray-950/50 border-gray-500/40 text-gray-300";
     }
@@ -81,7 +98,7 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
     setSelectedIndex(idx);
     setHasAnswered(true);
 
-    const isCorrect = idx === question.correctOptionIndex;
+    const isCorrect = shuffledCorrectIdx !== null ? idx === shuffledCorrectIdx : idx === question.correctOptionIndex;
     setAnsweredCorrectly(isCorrect);
     
     if (isCorrect) {
@@ -196,7 +213,7 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
   };
 
   return (
-    <div id="quiz_card_pane" className="bg-[#0b0c16] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all">
+    <div id="quiz_card_pane" className="bg-white dark:bg-[#0b0c16] border border-slate-200 dark:border-gray-800 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden transition-all text-slate-800 dark:text-gray-100">
       {/* Decors glow according to category */}
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-[#ff007f] to-emerald-500"></div>
 
@@ -205,20 +222,20 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
         <span className={`px-3 py-1 font-sans rounded-full border text-[10px] font-black uppercase tracking-widest ${getCategoryTheme(question.category)}`}>
           {question.category}
         </span>
-        <span className="text-[10px] font-bold font-mono text-gray-500 tracking-wider">
-          Fase {question.phaseId} / Prêmio: <span className="text-emerald-400 font-mono">+{question.points} XP</span>
+        <span className="text-[10px] font-bold font-mono text-slate-500 dark:text-gray-500 tracking-wider">
+          Fase {question.phaseId} / Prêmio: <span className="text-emerald-500 dark:text-emerald-400 font-mono">+{question.points} XP</span>
         </span>
       </div>
 
       {/* Scenario / Dialogue Display if any */}
       {question.scenario && (
-        <div className="mb-4 p-3.5 bg-[#121424] border-l-4 border-indigo-500 rounded-r-xl italic text-xs text-gray-300 leading-relaxed font-sans">
+        <div className="mb-4 p-3.5 bg-slate-100 dark:bg-[#121424] border-l-4 border-indigo-500 rounded-r-xl italic text-xs text-slate-700 dark:text-gray-300 leading-relaxed font-sans">
           "{question.scenario}"
         </div>
       )}
 
       {/* Main Question Text */}
-      <h3 className="text-md md:text-lg font-bold font-sans text-white leading-snug mb-6">
+      <h3 className="text-md md:text-lg font-bold font-sans text-slate-950 dark:text-white leading-snug mb-6">
         {question.title}
       </h3>
 
@@ -227,10 +244,10 @@ export function QuizCard({ question, onAnswer }: QuizCardProps) {
       {/* 1. LAYOUT: MULTIPLE CHOICE */}
       {(question.type === "multiple-choice" || question.type === "problem-solving") && question.options && (
         <div className="space-y-2.5">
-          {question.options.map((opt, i) => {
+          {(shuffledOptions.length > 0 ? shuffledOptions : question.options).map((opt, i) => {
             const isSelected = selectedIndex === i;
-            const isCorrectIndex = i === question.correctOptionIndex;
-            let btnClass = "border-gray-800 bg-[#121424] text-gray-200 hover:bg-[#181a2e] hover:border-indigo-500/40";
+            const isCorrectIndex = shuffledCorrectIdx !== null ? i === shuffledCorrectIdx : i === question.correctOptionIndex;
+            let btnClass = "border-slate-200 dark:border-gray-800 bg-[#121424] text-gray-200 hover:bg-[#181a2e] hover:border-indigo-500/40";
             
             if (hasAnswered) {
               if (isCorrectIndex) {

@@ -10,17 +10,24 @@ import { NarrativeIntro } from "./components/NarrativeIntro";
 import { ScoreBoard } from "./components/ScoreBoard";
 import { QuizCard } from "./components/QuizCard";
 import { Ranking } from "./components/Ranking";
-import { MemoryGame, MathGame, TicTacToeGame } from "./components/MiniGames";
+import { MemoryGame, MathGame, TicTacToeGame, FakeNewsGame, EthicalDecisionGame } from "./components/MiniGames";
 import { playSound } from "./utils/audio";
 import { 
   ShieldAlert, Sparkles, Award, RefreshCw, Star, ArrowRight, BookOpen, 
-  CheckCircle, Clock, Volume2, Trophy, HelpCircle, FileText, Heart, ShieldCheck, ChevronRight
+  CheckCircle, Clock, Volume2, Trophy, HelpCircle, FileText, Heart, ShieldCheck, ChevronRight,
+  Sun, Moon
 } from "lucide-react";
 
 // Max duration: 1 hour 30 minutes => 5400 seconds
 const GAME_DURATION_SECONDS = 5400;
 
 export default function App() {
+  // Theme state selector
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    const raw = localStorage.getItem("cidadania_theme");
+    return raw === "light" ? "light" : "dark";
+  });
+
   // Game state controllers
   const [player, setPlayer] = useState<PlayerStats | null>(null);
   const [currentQuestionsList, setCurrentQuestionsList] = useState<Question[]>([]);
@@ -28,7 +35,7 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<"intro" | "quiz" | "phase_complete" | "bonus_select" | "bonus_active" | "lives_out" | "victory">("intro");
   
   // Game configurations
-  const [selectedBonusGame, setSelectedBonusGame] = useState<"memory" | "math" | "tictactoe" | null>(null);
+  const [selectedBonusGame, setSelectedBonusGame] = useState<"memory" | "math" | "tictactoe" | "fakenews" | "ethics" | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showRankingModal, setShowRankingModal] = useState(false);
   const [timeTakenMinutes, setTimeTakenMinutes] = useState("");
@@ -36,10 +43,22 @@ export default function App() {
   // Refs
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Filter questions for the active phase
+  // Sync theme selection to body class list
+  useEffect(() => {
+    if (theme === "light") {
+      document.body.classList.add("light");
+    } else {
+      document.body.classList.remove("light");
+    }
+    localStorage.setItem("cidadania_theme", theme);
+  }, [theme]);
+
+  // Filter questions for the active phase and randomize question order (real shuffle)
   const loadPhaseQuestions = (phaseId: number) => {
     const list = QUESTION_BANK.filter((q) => q.phaseId === phaseId);
-    setCurrentQuestionsList(list);
+    // Shuffle question order using simple safe sort offset
+    const shuffledList = [...list].sort(() => Math.random() - 0.5);
+    setCurrentQuestionsList(shuffledList);
     setActiveQuestionIdx(0);
   };
 
@@ -160,7 +179,7 @@ export default function App() {
   };
 
   // BONUS INITIATORS
-  const handleSelectBonusGame = (game: "memory" | "math" | "tictactoe") => {
+  const handleSelectBonusGame = (game: "memory" | "math" | "tictactoe" | "fakenews" | "ethics") => {
     playSound.playClick();
     setSelectedBonusGame(game);
     setActiveScreen("bonus_active");
@@ -278,10 +297,20 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 font-mono hidden sm:inline">
+            <button
+              onClick={() => {
+                playSound.playClick();
+                setTheme((t) => t === "dark" ? "light" : "dark");
+              }}
+              title="Alternar Tema (Escuro / Claro)"
+              className="p-1.5 cursor-pointer bg-slate-100 text-slate-800 dark:bg-gray-900 dark:text-gray-450 border border-slate-200 dark:border-gray-800 rounded-lg hover:text-indigo-500 hover:border-indigo-500 transition-all shadow-sm flex items-center justify-center shrink-0"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-purple-500" />}
+            </button>
+            <span className="text-xs text-slate-400 dark:text-gray-400 font-mono hidden sm:inline">
               Tempo Letivo: 1h 30m
             </span>
-            <span className="text-xs bg-gray-900 border border-emerald-500/30 text-emerald-400 px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase font-bold animate-pulse">
+            <span className="text-xs bg-slate-100 dark:bg-gray-900 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase font-bold animate-pulse">
               ● Atividade Avaliativa
             </span>
           </div>
@@ -388,26 +417,26 @@ export default function App() {
         {activeScreen === "bonus_select" && player && (
           <div className="max-w-xl mx-auto space-y-6">
             <div className="text-center">
-              <h2 className="text-2xl font-black text-white tracking-tight uppercase">
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight uppercase">
                 Escolha o Seu Desafio Bônus
               </h2>
-              <p className="text-xs text-gray-400 mt-1">Selecione o minijogo que você mais tem facilidade para pontuar!</p>
+              <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">Selecione o minijogo que você mais tem facilidade para pontuar!</p>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 pb-8">
               {/* Game 1 Selector */}
               <button
                 type="button"
                 onClick={() => handleSelectBonusGame("memory")}
-                className="w-full bg-[#121424] border-2 border-gray-800 hover:border-emerald-500/70 p-4 rounded-2xl text-left flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
+                className="w-full text-left bg-white dark:bg-[#121424] border-2 border-slate-200 dark:border-gray-800 hover:border-emerald-500/75 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01] shadow-sm text-slate-800 dark:text-gray-200"
               >
-                <span className="text-4xl bg-emerald-950/40 p-2.5 rounded-xl text-emerald-400 shrink-0">🧠</span>
+                <span className="text-4xl bg-emerald-50 dark:bg-emerald-950/40 p-2.5 rounded-xl text-emerald-600 dark:text-emerald-400 shrink-0">🧠</span>
                 <div>
-                  <h3 className="text-sm font-bold text-white uppercase">Jogo da Memória dos Direitos</h3>
-                  <p className="text-[11px] text-gray-400 leading-snug mt-1">
+                  <h3 className="text-sm font-bold uppercase text-slate-900 dark:text-white">Jogo da Memória dos Direitos</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug mt-1">
                     Encontre os pares das siglas de direitos do trabalhador (CLT, FGTS, Férias). Excelente para fixar termos!
                   </p>
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold block mt-2">Recompensa: +150 XP e +1 Coração ❤️</span>
+                  <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold block mt-2">Recompensa: +150 XP e +1 Coração ❤️</span>
                 </div>
               </button>
 
@@ -415,15 +444,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectBonusGame("math")}
-                className="w-full bg-[#121424] border-2 border-gray-800 hover:border-indigo-500/70 p-4 rounded-2xl text-left flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
+                className="w-full text-left bg-white dark:bg-[#121424] border-2 border-slate-200 dark:border-gray-800 hover:border-indigo-500/75 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01] shadow-sm text-slate-800 dark:text-gray-200"
               >
-                <span className="text-4xl bg-indigo-950/40 p-2.5 rounded-xl text-indigo-400 shrink-0">📐</span>
+                <span className="text-4xl bg-indigo-50 dark:bg-indigo-950/40 p-2.5 rounded-xl text-indigo-650 dark:text-indigo-400 shrink-0">📐</span>
                 <div>
-                  <h3 className="text-sm font-bold text-white uppercase">Tabuada do Trabalhador</h3>
-                  <p className="text-[11px] text-gray-400 leading-snug mt-1">
+                  <h3 className="text-sm font-bold uppercase text-slate-900 dark:text-white">Tabuada do Trabalhador</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug mt-1">
                     Calcule rápido horas extras, taxas de desconto e benefícios do jovem aprendiz. Prático e rápido!
                   </p>
-                  <span className="text-[10px] font-mono text-indigo-400 font-bold block mt-2">Recompensa: Até +200 XP e +1 Coração ❤️</span>
+                  <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-bold block mt-2">Recompensa: Até +200 XP e +1 Coração ❤️</span>
                 </div>
               </button>
 
@@ -431,15 +460,47 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectBonusGame("tictactoe")}
-                className="w-full bg-[#121424] border-2 border-gray-800 hover:border-rose-500/70 p-4 rounded-2xl text-left flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
+                className="w-full text-left bg-white dark:bg-[#121424] border-2 border-slate-200 dark:border-gray-800 hover:border-[#ff007f]/75 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01] shadow-sm text-slate-800 dark:text-gray-200"
               >
-                <span className="text-4xl bg-rose-950/40 p-2.5 rounded-xl text-rose-400 shrink-0">❌</span>
+                <span className="text-4xl bg-[#ff007f]/5 dark:bg-rose-950/40 p-2.5 rounded-xl text-[#ff007f] shrink-0">❌</span>
                 <div>
-                  <h3 className="text-sm font-bold text-white uppercase">Jogo da Velha da Ética</h3>
-                  <p className="text-[11px] text-gray-400 leading-snug mt-1">
+                  <h3 className="text-sm font-bold uppercase text-slate-900 dark:text-white">Jogo da Velha da Ética</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug mt-1">
                     Derrote o Robô da Fraude & Gambiarra gerando 3 atitudes éticas alinhadas no tabuleiro standard!
                   </p>
-                  <span className="text-[10px] font-mono text-rose-400 font-bold block mt-2">Recompensa: +150 XP e +1 Coração ❤️</span>
+                  <span className="text-[10px] font-mono text-[#ff007f] font-bold block mt-2">Recompensa: +150 XP e +1 Coração ❤️</span>
+                </div>
+              </button>
+
+              {/* Game 4 Selector (Fake News Game) */}
+              <button
+                type="button"
+                onClick={() => handleSelectBonusGame("fakenews")}
+                className="w-full text-left bg-white dark:bg-[#121424] border-2 border-slate-200 dark:border-gray-800 hover:border-amber-500/75 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01] shadow-sm text-slate-800 dark:text-gray-200"
+              >
+                <span className="text-4xl bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-xl text-amber-500 shrink-0">📰</span>
+                <div>
+                  <h3 className="text-sm font-bold uppercase text-slate-900 dark:text-white">Detector de Mentiras do Trabalho</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug mt-1">
+                    Desmascare boatos sobre leis trabalhistas, horas de estudo, licenças e direitos reais. Pensamento crítico!
+                  </p>
+                  <span className="text-[10px] font-mono text-amber-600 dark:text-amber-500 font-bold block mt-2">Recompensa: +150 XP e +1 Coração ❤️</span>
+                </div>
+              </button>
+
+              {/* Game 5 Selector (Ethical Decisions Game) */}
+              <button
+                type="button"
+                onClick={() => handleSelectBonusGame("ethics")}
+                className="w-full text-left bg-white dark:bg-[#121424] border-2 border-slate-200 dark:border-gray-800 hover:border-cyan-500/75 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01] shadow-sm text-slate-800 dark:text-gray-200"
+              >
+                <span className="text-4xl bg-cyan-50 dark:bg-cyan-950/40 p-2.5 rounded-xl text-cyan-500 shrink-0">⚖️</span>
+                <div>
+                  <h3 className="text-sm font-bold uppercase text-slate-900 dark:text-white">Julgamento Ético Profissional</h3>
+                  <p className="text-[11px] text-slate-600 dark:text-gray-400 leading-snug mt-1">
+                    Decida em simulações reais corporativas de ética, assédio, mentiras e integridade de dados.
+                  </p>
+                  <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-500 font-bold block mt-2">Recompensa: Até +200 XP e +1 Coração ❤️</span>
                 </div>
               </button>
             </div>
@@ -465,6 +526,18 @@ export default function App() {
               <TicTacToeGame
                 onComplete={handleBonusGameComplete}
                 onClose={() => handleBonusGameComplete(55, 0)}
+              />
+            )}
+            {selectedBonusGame === "fakenews" && (
+              <FakeNewsGame
+                onComplete={handleBonusGameComplete}
+                onClose={() => handleBonusGameComplete(55, 0)}
+              />
+            )}
+            {selectedBonusGame === "ethics" && (
+              <EthicalDecisionGame
+                onComplete={handleBonusGameComplete}
+                onClose={() => handleBonusGameComplete(60, 0)}
               />
             )}
           </div>

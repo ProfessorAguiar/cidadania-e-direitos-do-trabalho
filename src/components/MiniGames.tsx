@@ -159,36 +159,38 @@ export function MemoryGame({ onComplete, onClose }: MiniGameProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-2 mb-6">
+      <div id="memory_cards_grid" className="grid grid-cols-4 gap-2.5 mb-6 max-w-sm mx-auto touch-manipulation">
         {cards.map((card) => {
           const isOpen = card.isFlipped || card.isMatched;
           return (
-            <div
+            <button
               key={card.id}
+              type="button"
               onClick={() => handleCardClick(card.id)}
-              className="aspect-square relative cursor-pointer group"
+              className="aspect-square relative w-full h-full cursor-pointer focus:outline-none select-none rounded-xl active:scale-95 transition-transform"
+              style={{ minHeight: "64px" }}
             >
               <div
-                className={`w-full h-full rounded-xl transition-all duration-300 transform-style-3d border-2 ${
+                className={`absolute inset-0 rounded-xl transition-all duration-300 border-2 flex flex-col items-center justify-center text-center p-1 ${
                   isOpen
-                    ? "bg-[#182a20] border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)] rotate-y-180"
-                    : "bg-[#1e2030] hover:bg-[#25283d] border-gray-700 hover:border-emerald-500/50"
-                } flex flex-col items-center justify-center text-center p-1`}
+                    ? "bg-[#182a20] dark:bg-[#182a20] light:bg-[#e6f4ea] border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                    : "bg-[#1e2030] dark:bg-[#1e2030] light:bg-[#e2e8f0] border-gray-700 dark:border-gray-700 light:border-gray-300 hover:border-emerald-500/50 text-gray-400 light:text-gray-700"
+                }`}
               >
                 {isOpen ? (
                   <div className="flex flex-col items-center justify-center">
-                    <span className="text-xl mb-1">{card.icon}</span>
-                    <span className="text-[10px] font-bold text-emerald-300 font-mono tracking-tight uppercase">
+                    <span className="text-lg sm:text-xl mb-0.5">{card.icon}</span>
+                    <span className="text-[8px] sm:text-[10px] font-black text-emerald-300 dark:text-emerald-300 light:text-emerald-700 font-mono tracking-tight uppercase leading-none truncate max-w-full">
                       {card.text}
                     </span>
                   </div>
                 ) : (
-                  <span className="text-2xl text-emerald-500/70 font-bold font-mono group-hover:scale-110 transition-transform">
+                  <span className="text-xl sm:text-2xl text-emerald-500/80 font-bold font-mono">
                     ?
                   </span>
                 )}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -709,3 +711,396 @@ export function TicTacToeGame({ onComplete, onClose }: MiniGameProps) {
     </div>
   );
 }
+
+// ==========================================
+// 4. GAME 4: DETETOR DE FAKE NEWS
+// ==========================================
+interface FakeNewsItem {
+  id: number;
+  statement: string;
+  isReal: boolean;
+  explanation: string;
+}
+
+export function FakeNewsGame({ onComplete, onClose }: MiniGameProps) {
+  const fakeNewsQuestions: FakeNewsItem[] = [
+    {
+      id: 1,
+      statement: "Jovem Aprendiz pode voluntariamente fazer até 2 horas extras por dia se a empresa pagar com adicional de 50%.",
+      isReal: false,
+      explanation: "É terminantemente proibido ao aprendiz fazer horas extras! A lei garante que a carga horária seja de no máximo 6h ou 8h diárias para fins educacionais."
+    },
+    {
+      id: 2,
+      statement: "A Carteira de Trabalho Digital substitui integralmente a carteira física de papel para contratos novos.",
+      isReal: true,
+      explanation: "Fato real! A CTPS digital unificou tudo e agora o patrão registra o contrato diretamente no sistema do E-social usando seu CPF."
+    },
+    {
+      id: 3,
+      statement: "Se você assinar documentos em branco ou folha de ponto rasurada, você poderá perder direitos que provam sua rotina.",
+      isReal: true,
+      explanation: "Verdadeiro e perigoso! Nunca assine documentos em branco ou pontos fictícios. É direito seu checar todas as anotações."
+    },
+    {
+      id: 4,
+      statement: "O patrão pode confiscar ou reter sua Carteira de Trabalho física nacional por até 2 semanas para controle de admissão.",
+      isReal: false,
+      explanation: "Fake! Reter documentos originais por mais de 5 dias úteis é ilegal, inclusive configurando contravenção penal por parte da firma."
+    },
+    {
+      id: 5,
+      statement: "As férias do Jovem Aprendiz devem coincidir obrigatoriamente com o período de férias escolares.",
+      isReal: true,
+      explanation: "Fato legal! O artigo 428 da CLT garante expressamente este benefício pedagógico para que o recesso não prejudique os estudos."
+    }
+  ];
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedBool, setSelectedBool] = useState<boolean | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [score, setScore] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+
+  const handleDecision = (userChoice: boolean) => {
+    if (showFeedback) return;
+    setSelectedBool(userChoice);
+    setShowFeedback(true);
+    const item = fakeNewsQuestions[currentIndex];
+    const isCorrect = userChoice === item.isReal;
+
+    if (isCorrect) {
+      playSound.playSuccess();
+      setScore((s) => s + 40);
+    } else {
+      playSound.playFailure();
+    }
+  };
+
+  const handleNext = () => {
+    setShowFeedback(false);
+    setSelectedBool(null);
+    if (currentIndex < fakeNewsQuestions.length - 1) {
+      setCurrentIndex((i) => i + 1);
+    } else {
+      setIsFinished(true);
+      playSound.playPowerup();
+    }
+  };
+
+  const claimRewards = () => {
+    // Earn life if got at least 4 out of 5 right (> 120 points)
+    const livesEarned = score >= 160 ? 1 : 0;
+    onComplete(score, livesEarned);
+  };
+
+  const activeItem = fakeNewsQuestions[currentIndex];
+
+  return (
+    <div id="fakenews_game_root" className="bg-[#0f111a] border-2 border-cyan-500/35 rounded-2xl p-5 shadow-[0_0_20px_rgba(6,182,212,0.15)] max-w-lg mx-auto">
+      <div className="flex justify-between items-center mb-3">
+        <div>
+          <h3 className="text-lg font-black text-cyan-400 font-sans tracking-tight uppercase flex items-center gap-1.5">
+            🔍 Detetor de Fake News
+          </h3>
+          <p className="text-[11px] text-gray-400">Classifique boatos corporativos contra a lei real!</p>
+        </div>
+        <span className="text-[10px] font-mono font-bold bg-[#151724] border border-gray-800 text-gray-400 py-1 px-2.5 rounded-lg shrink-0">
+          Reclame: {currentIndex + 1} / 5
+        </span>
+      </div>
+
+      {!isFinished ? (
+        <div className="space-y-4">
+          <div className="bg-[#151724] border border-gray-800 rounded-xl p-4 min-h-[90px] flex flex-col justify-center">
+            <span className="text-[8px] font-mono text-cyan-400 block uppercase font-bold tracking-widest mb-1.5">Alegação Trabalhista</span>
+            <p className="text-xs sm:text-xs text-gray-150 leading-relaxed font-sans font-medium">
+              "{activeItem.statement}"
+            </p>
+          </div>
+
+          {!showFeedback ? (
+            <div className="grid grid-cols-2 gap-3 pb-2">
+              <button
+                onClick={() => handleDecision(true)}
+                className="py-4 rounded-xl cursor-pointer bg-emerald-950/20 border-2 border-emerald-900 hover:border-emerald-500 hover:bg-emerald-950/40 text-emerald-400 font-bold text-xs uppercase tracking-wider transition-all"
+              >
+                FATO / LEI (✔️)
+              </button>
+              <button
+                onClick={() => handleDecision(false)}
+                className="py-4 rounded-xl cursor-pointer bg-rose-950/20 border-2 border-rose-900 hover:border-rose-500 hover:bg-rose-950/40 text-rose-400 font-bold text-xs uppercase tracking-wider transition-all"
+              >
+                FAKE NEWS (❌)
+              </button>
+            </div>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`p-3.5 rounded-xl border text-xs ${
+                selectedBool === activeItem.isReal
+                  ? "bg-emerald-950/30 border-emerald-500/50 text-emerald-300"
+                  : "bg-rose-950/30 border-rose-500/50 text-rose-300"
+              }`}
+            >
+              <h4 className="font-bold uppercase text-[10px] tracking-wide mb-1 flex items-center gap-1">
+                {selectedBool === activeItem.isReal ? "✔️ Acertou! Fato Identificado!" : "❌ Errou... Cuidado!"}
+                <span className="text-[9px] lowercase font-normal text-gray-300 font-mono">
+                  ({activeItem.isReal ? "Isso é Lei Garantida" : "Isso é Lenda do Mercado"})
+                </span>
+              </h4>
+              <p className="leading-relaxed text-gray-200 text-[11px]">{activeItem.explanation}</p>
+              
+              <button
+                onClick={handleNext}
+                className="mt-3 block w-full py-2 bg-white/10 hover:bg-white/20 text-white font-bold rounded-lg text-center font-mono text-[10px]"
+              >
+                {currentIndex < fakeNewsQuestions.length - 1 ? "Ir para Próximo Boato" : "Concluir Auditoria"}
+              </button>
+            </motion.div>
+          )}
+        </div>
+      ) : (
+        <div className="text-center py-4 space-y-3">
+          <Award className="w-12 h-12 text-yellow-400 mx-auto animate-bounce" />
+          <h4 className="text-md font-bold text-white uppercase">Boatos Auditados!</h4>
+          <p className="text-xs text-gray-300">
+            Você garantiu com sucesso <strong className="text-cyan-400 font-mono">+{score} XP</strong> analisando os mitos corporativos brasileiros.
+          </p>
+          <div className="bg-[#151724] border border-gray-800 rounded-xl p-3 max-w-sm mx-auto text-left text-xs text-gray-400 space-y-1">
+            <div className="flex justify-between">
+              <span>Classificação Correcta:</span>
+              <span className="text-white font-bold">{score / 40} / 5</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Bônus de Integridade (4+ certos):</span>
+              <span className={score >= 160 ? "text-emerald-400 font-bold" : "text-gray-500"}>
+                {score >= 160 ? "❤️ +1 Coração Restabelecido" : "Pontos OK"}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={claimRewards}
+            className="px-6 py-2.5 cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-black font-bold uppercase rounded-lg text-xs tracking-wider"
+          >
+            Resgatar XP bônus
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 5. GAME 5: JOGO DE DECISÃO ÉTICA NO TRABALHO
+// ==========================================
+interface EthicalScenario {
+  id: number;
+  situation: string;
+  options: {
+    key: string;
+    text: string;
+    rewardXP: number;
+    feedback: string;
+  }[];
+}
+
+export function EthicalDecisionGame({ onComplete, onClose }: MiniGameProps) {
+  const ethicalScenarios: EthicalScenario[] = [
+    {
+      id: 1,
+      situation: "Um colega sugere copiar e colar um código proprietário de outra empresa de internet para cumprir um prazo apertado de um grande cliente, dizendo que 'ninguém vai perceber'.",
+      options: [
+        {
+          key: "A",
+          text: "Recusar, explicar o risco legal de plágio e sugerir usar bibliotecas open-source autorizadas ou pedir apoio ao gestor.",
+          rewardXP: 50,
+          feedback: "Postura Exemplar! Respeito à propriedade intelectual e honestidade evitam riscos jurídicos pesados e constroem integridade."
+        },
+        {
+          key: "B",
+          text: "Concordar em segredo. Afinal, o cliente quer pressa e manter a meta de entrega garante elogios no trimestre.",
+          rewardXP: 10,
+          feedback: "Postura Frágil... Copiar propriedade intelectual de outrem sem licença expõe o negócio a multas e mancha sua carreira na auditoria."
+        }
+      ]
+    },
+    {
+      id: 2,
+      situation: "Você nota fios expostos e risco iminente na fiação do refeitório de jovens funcionários, mas o supervisor pede para esquecer para não atrapalhar a entrega de amanhã.",
+      options: [
+        {
+          key: "A",
+          text: "Ignorar o supervisor e registrar um alerta formal no canal interno de Segurança do Trabalho/CIPA imediatamente.",
+          rewardXP: 50,
+          feedback: "Excelente! A segurança humana no meio ambiente do trabalho é prioridade máxima garantida por lei e se sobrepõe a qualquer escala."
+        },
+        {
+          key: "B",
+          text: "Ignorar e voltar a trabalhar para não criar inimizade ou desgaste político com sua liderança direta.",
+          rewardXP: 10,
+          feedback: "Incorreto... Negligenciar segurança de vida pode originar graves acidentes de trabalho. O silêncio cúmplice gera coresponsabilidade."
+        }
+      ]
+    },
+    {
+      id: 3,
+      situation: "Um colega de equipe pede para você bater o ponto digital dele fingindo presença, porque ele vai se atrasar 2 horas resolvendo problemas pessoais.",
+      options: [
+        {
+          key: "A",
+          text: "Negar amigavelmente, alertar sobre as sanções de fraude de ponto eletrônico e orientar a justificar as horas diretamente com o RH.",
+          rewardXP: 50,
+          feedback: "Certeiro! Bater ponto por colega é fraude de folha de presença, o que caracteriza falta grave passível de demissão por justa causa."
+        },
+        {
+          key: "B",
+          text: "Fazer o favor de bater o ponto para o colega. Amigos devem proteger de qualquer jeito as faltas dos outros.",
+          rewardXP: 10,
+          feedback: "Sério desvio! A cumplicidade em fraudes eletrônicas de ponto quebra as cláusulas éticas essenciais do contrato de trabalho e gera demissão imediata."
+        }
+      ]
+    }
+  ];
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [accumulatedXP, setAccumulatedXP] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+
+  const handleOptionSelect = (key: string, xpEarned: number) => {
+    setSelectedKey(key);
+    setAccumulatedXP((prev) => prev + xpEarned);
+    if (xpEarned === 50) {
+      playSound.playSuccess();
+    } else {
+      playSound.playFailure();
+    }
+  };
+
+  const handleNext = () => {
+    setSelectedKey(null);
+    if (currentIndex < ethicalScenarios.length - 1) {
+      setCurrentIndex((i) => i + 1);
+    } else {
+      setIsFinished(true);
+      playSound.playPowerup();
+    }
+  };
+
+  const claimRewards = () => {
+    // Perfect ethics (150 XP) gives +1 life ❤️
+    const extraLife = accumulatedXP >= 140 ? 1 : 0;
+    onComplete(accumulatedXP, extraLife);
+  };
+
+  const currentScen = ethicalScenarios[currentIndex];
+
+  return (
+    <div id="ethics_decision_root" className="bg-[#0f111a] border-2 border-purple-500/35 rounded-2xl p-5 shadow-[0_0_20px_rgba(168,85,247,0.15)] max-w-lg mx-auto">
+      <div className="flex justify-between items-center mb-3">
+        <div>
+          <h3 className="text-lg font-black text-purple-400 font-sans tracking-tight uppercase flex items-center gap-1.5">
+            🤝 Julgamento Ético
+          </h3>
+          <p className="text-[11px] text-gray-400">Decida de acordo com integridade profissional!</p>
+        </div>
+        <span className="text-[10px] font-mono font-bold bg-[#151724] border border-gray-800 text-gray-400 py-1 px-2.5 rounded-lg shrink-0">
+          Cenário: {currentIndex + 1} / 3
+        </span>
+      </div>
+
+      {!isFinished ? (
+        <div className="space-y-4">
+          <div className="bg-[#151724] border border-gray-800 p-4 rounded-xl leading-relaxed text-xs text-gray-200 font-sans">
+            <span className="text-[#ff007f] font-mono block text-[8px] uppercase tracking-wider mb-1 font-extrabold">Cenário Conflituoso</span>
+            "{currentScen.situation}"
+          </div>
+
+          <div className="space-y-2">
+            {currentScen.options.map((opt) => {
+              const isSelected = selectedKey === opt.key;
+              const isPerfect = opt.rewardXP === 50;
+              let choiceStyle = "border-gray-800 bg-[#121424] text-gray-200 hover:border-purple-500/45 cursor-pointer";
+              
+              if (selectedKey) {
+                if (isSelected) {
+                  choiceStyle = isPerfect 
+                    ? "border-emerald-500 bg-emerald-950/40 text-emerald-300"
+                    : "border-rose-500 bg-rose-950/40 text-rose-300";
+                } else {
+                  choiceStyle = "border-gray-900 bg-gray-950/20 text-gray-650 opacity-40";
+                }
+              }
+
+              return (
+                <button
+                  key={opt.key}
+                  disabled={selectedKey !== null}
+                  onClick={() => handleOptionSelect(opt.key, opt.rewardXP)}
+                  className={`w-full py-3.5 px-4 rounded-xl border-2 text-left text-xs font-semibold leading-relaxed transition-all ${choiceStyle} flex items-start gap-2.5`}
+                >
+                  <span className="w-5 h-5 rounded bg-black/30 font-black text-[10px] font-mono flex items-center justify-center shrink-0">
+                    {opt.key}
+                  </span>
+                  <span className="font-sans leading-snug">{opt.text}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedKey && (
+            <motion.div
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
+                currentScen.options.find((o) => o.key === selectedKey)?.rewardXP === 50
+                  ? "bg-[#183a24]/30 border-emerald-500/50 text-emerald-300"
+                  : "bg-rose-950/30 border-rose-500/50 text-rose-300"
+              }`}
+            >
+              <p className="text-[11px] text-gray-150">
+                {currentScen.options.find((o) => o.key === selectedKey)?.feedback}
+              </p>
+              
+              <button
+                onClick={handleNext}
+                className="mt-3.5 block w-full py-2 cursor-pointer bg-white/10 hover:bg-white/20 text-white font-bold rounded-lg text-center text-[10px]"
+              >
+                {currentIndex < ethicalScenarios.length - 1 ? "Próximo Dilema" : "Ver Balanço Ético"}
+              </button>
+            </motion.div>
+          )}
+        </div>
+      ) : (
+        <div className="text-center py-4 space-y-3">
+          <Award className="w-12 h-12 text-yellow-400 mx-auto animate-bounce" />
+          <h4 className="text-md font-bold text-white uppercase">Decisões Concluídas!</h4>
+          <p className="text-xs text-gray-300">
+            Você garantiu com sucesso <strong className="text-purple-400 font-mono">+{accumulatedXP} XP</strong> provando suas decisões éticas.
+          </p>
+          <div className="bg-[#151724] border border-gray-800 rounded-xl p-3 max-w-sm mx-auto text-left text-xs text-gray-400 space-y-1">
+            <div className="flex justify-between">
+              <span>XP Ético Adquirido:</span>
+              <span className="text-purple-300 font-bold font-mono">{accumulatedXP} / 150</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Bônus de Integridade Perfeita:</span>
+              <span className={accumulatedXP >= 150 ? "text-emerald-400 font-bold" : "text-gray-500"}>
+                {accumulatedXP >= 150 ? "❤️ +1 Coração Adicional" : "X"}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={claimRewards}
+            className="px-6 py-2.5 cursor-pointer bg-purple-500 hover:bg-purple-400 text-black font-bold uppercase rounded-lg text-xs tracking-wider"
+          >
+            Resgatar XP bônus
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
