@@ -1,0 +1,6 @@
+{
+  "name": "Cidadania e Direitos do Trabalho",
+  "description": "Atividade avaliativa gamificada sobre a Constituição, CLT, Jovem Aprendiz e Ética Profissional para jovens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
